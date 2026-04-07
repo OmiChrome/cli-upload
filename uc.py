@@ -1490,6 +1490,12 @@ def process_folder(session, folder_path, dest_folder="", resume=True):
         skip_text=skip_str,
     )
 
+    # Pre-cache remote folders sequentially to avoid lock contention
+    # in ensure_folder_exists when multiple threads attempt to create folders simultaneously.
+    unique_remote_dirs = {remote_dir for _, remote_dir, _, _, _ in to_upload if remote_dir}
+    for remote_dir in unique_remote_dirs:
+        ensure_folder_exists(session, remote_dir)
+
     # Ensure thread pool is large enough for premium concurrency
     # Start Live display context IMMEDIATELY to show activity
     with (
@@ -1501,7 +1507,8 @@ def process_folder(session, folder_path, dest_folder="", resume=True):
         futures = {}
         for path, remote_dir, rel_file, size, mtime_ns in to_upload:
             # Pre-submit tasks as fast as possible.
-            # ensure_folder_exists is called inside process_file on-demand.
+            # ensure_folder_exists is called inside process_file on-demand,
+            # but is now mostly a fast-path cache check.
             fut = pool.submit(process_file, session, path, remote_dir, True)
             futures[fut] = (rel_file, size, mtime_ns)
 
