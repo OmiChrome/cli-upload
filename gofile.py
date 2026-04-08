@@ -328,6 +328,7 @@ def main():
         action="store_true",
         help="Try other GoFile regional upload hosts if primary host fails",
     )
+    global LOG_FILE, KEY_FILE, RESUME_DIR
     parser.add_argument("--file-threads", type=int, default=DEFAULT_FILE_THREADS)
     parser.add_argument("--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE)
     parser.add_argument(
@@ -344,7 +345,6 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()

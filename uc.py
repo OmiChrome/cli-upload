@@ -37,6 +37,7 @@ from requests.adapters import HTTPAdapter
 # Rich for UV-style UI
 from rich.console import Console, Group
 from rich.filesize import decimal
+from rich.prompt import Prompt
 from rich.live import Live
 from rich.progress import (
     BarColumn,
@@ -202,7 +203,8 @@ def load_key(override_key=None):
 
 def prompt_key():
     """Ask the user for their API key and validate it."""
-    key = input("UC Files API Key (32-char hash): ").strip()
+    console.print("[dim]You can find your API key at: https://files.union-crax.xyz/dashboard[/dim]")
+    key = Prompt.ask("UC Files API Key (32-char hash)", password=True).strip()
     if not key:
         console.print("[red]No key provided. Exiting.[/red]")
         sys.exit(1)
@@ -1653,7 +1655,9 @@ def main():
         API_KEY = prompt_key()
         was_prompted = True
 
-    account_info = validate_key(session, API_KEY)
+    with console.status("Verifying API key...", spinner="dots"):
+        account_info = validate_key(session, API_KEY)
+
     if not account_info:
         console.print("[red]Invalid API key. Please check and try again.[/red]")
         sys.exit(1)
@@ -1666,7 +1670,8 @@ def main():
 
     # Fetch limits and show account info
     is_premium = account_info.get("is_premium", False)
-    fetch_limits(session, is_premium)
+    with console.status("Fetching account limits...", spinner="dots"):
+        fetch_limits(session, is_premium)
 
     premium_label = "[gold1]Premium[/gold1]" if is_premium else "Free"
     login_msg = f"Logged in as: {account_info.get('hash')[:8]}... [{premium_label}]"
