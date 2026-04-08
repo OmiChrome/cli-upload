@@ -8,7 +8,7 @@
 API_KEY = "PASTE_API_KEY_HERE"  # ← paste your 32-char hash here or  ~/.uc_key
 LOG_FILE = ".uc.log"  # default is .uc.log
 KEY_FILE = "~/.uc_key"  # default is ~/.uc_key
-RESUME_DIR = ""  # default to /tmp, dir to store uploaded file name/count
+RESUME_DIR = "~/.ucf_resume"  # default dir to store uploaded file name/count
 API_BASE = "https://files.union-crax.xyz"
 
 # --- IMPORTS ---
@@ -382,8 +382,10 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
-    return Path(base_dir) / f".uc_resume_{key}.json"
+    base_dir = RESUME_DIR if RESUME_DIR else "~/.ucf_resume"
+    expanded_dir = os.path.expanduser(base_dir)
+    os.makedirs(expanded_dir, exist_ok=True)
+    return Path(expanded_dir) / f".uc_resume_{key}.json"
 
 
 def _load_resume_state(state_path):
@@ -1317,8 +1319,8 @@ def _fallback_download_and_upload(session, url, filename, file_size, folder, fol
     file_hash = hashlib.md5(url.encode()).hexdigest()[:8]
     safe_name = f"{file_hash}_{filename}"
 
-    # pick temp dir: cross-platform temp location
-    tmp_dir = os.path.join(tempfile.gettempdir(), "uc_downloads")
+    # pick temp dir: cross-platform secure location
+    tmp_dir = os.path.expanduser("~/.ucf_downloads")
     os.makedirs(tmp_dir, exist_ok=True)
     tmp_path = os.path.join(tmp_dir, safe_name)
 
@@ -1635,7 +1637,7 @@ def main():
 
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
-    RESUME_DIR = args.resume_dir or tempfile.gettempdir()
+    RESUME_DIR = args.resume_dir or "~/.ucf_resume"
     global EXPIRY_MINUTES
     EXPIRY_MINUTES = args.expiry
 
