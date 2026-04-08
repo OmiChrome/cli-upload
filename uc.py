@@ -1095,20 +1095,21 @@ def process_url(session, url, folder="", folder_mode=False):
         _fallback_download_and_upload(session, url, filename, file_size, folder, folder_mode)
 
 
+CONTENT_TYPE_MAPPING = {
+    "video/mp4": ".mp4",
+    "video/x-matroska": ".mkv",
+    "application/zip": ".zip",
+    "application/x-rar-compressed": ".rar",
+    "application/octet-stream": ".bin",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "text/plain": ".txt",
+}
+
 def _ext_from_content_type(content_type):
     """Return a file extension for a MIME type, or empty string if unknown."""
-    mapping = {
-        "video/mp4": ".mp4",
-        "video/x-matroska": ".mkv",
-        "application/zip": ".zip",
-        "application/x-rar-compressed": ".rar",
-        "application/octet-stream": ".bin",
-        "image/jpeg": ".jpg",
-        "image/png": ".png",
-        "text/plain": ".txt",
-    }
     base = content_type.split(";")[0].strip().lower()
-    return mapping.get(base, "")
+    return CONTENT_TYPE_MAPPING.get(base, "")
 
 
 def _probe_url(session, url):
