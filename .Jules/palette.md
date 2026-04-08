@@ -1,0 +1,3 @@
+## 2023-10-25 - Hide secret inputs and provide network feedback in CLI
+**Learning:** When asking for API keys in CLI applications, users appreciate when the input is hidden (like a password field) to prevent shoulder surfing and screen recording leaks. Adding contextual help (where to find the key) reduces friction. Furthermore, adding spinners during initial network requests (like auth) reassures the user that the app hasn't frozen.
+**Action:** Use `rich.prompt.Prompt.ask(..., password=True)` instead of raw `input()` for API keys and secrets, always include a hint on where to get the key, and wrap blocking network requests in `console.status()`.
