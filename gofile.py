@@ -22,7 +22,7 @@ DEFAULT_ACCOUNT_ID = "926d12a4-9287-437d-8579-35ed1d800761"
 DEFAULT_TOKEN = "PASTE_TOKEN_HERE"
 LOG_FILE = ".gofile_upload.log"  # default is .gofile_upload.log
 KEY_FILE = "~/.gofile_key"  # default is ~/.gofile_key
-RESUME_DIR = None  # default to /tmp, dir to store uploaded file name/count
+RESUME_DIR = "~/.gofile_resume"  # default dir to store uploaded file name/count
 DEFAULT_UPLOAD_HOST = "upload.gofile.io"
 FALLBACK_UPLOAD_HOSTS = [
     "upload.gofile.io",
@@ -61,8 +61,10 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
-    return Path(base_dir) / f".gofile_resume_{key}.json"
+    base_dir = RESUME_DIR if RESUME_DIR else "~/.gofile_resume"
+    expanded_dir = os.path.expanduser(base_dir)
+    os.makedirs(expanded_dir, exist_ok=True)
+    return Path(expanded_dir) / f".gofile_resume_{key}.json"
 
 
 def _load_resume_state(state_path):
@@ -316,7 +318,7 @@ def normalize_hosts(primary_host, include_fallbacks):
 
 
 def main():
-    global start_time
+    global start_time, LOG_FILE, KEY_FILE, RESUME_DIR
 
     parser = argparse.ArgumentParser(description="Upload file/folder to GoFile")
     parser.add_argument("target", help="File or folder to upload")
@@ -344,10 +346,9 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
-    RESUME_DIR = args.resume_dir or tempfile.gettempdir()
+    RESUME_DIR = args.resume_dir or "~/.gofile_resume"
 
     key_path = os.path.expanduser(KEY_FILE)
     if args.token is None:
