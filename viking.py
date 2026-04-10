@@ -385,24 +385,26 @@ def should_skip(path):
 
 def iter_upload_entries(target_path):
     if os.path.isfile(target_path):
-        yield target_path, ""
+        yield target_path, "", ""
         return
 
     folder_name = os.path.basename(os.path.normpath(target_path))
     for root, _, files in os.walk(target_path):
+        rel = os.path.relpath(root, target_path).replace(os.sep, '/')
+        remote_path = folder_name if rel == "." else f"{folder_name}/{rel}"
+
         for filename in files:
             full_path = os.path.join(root, filename)
             if should_skip(full_path):
                 continue
-            rel = os.path.relpath(root, target_path)
-            # Always preserve "<root-folder>/<subfolder...>" structure on remote.
-            remote_path = folder_name if rel == "." else f"{folder_name}/{rel.replace(os.sep, '/')}"
-            yield full_path, remote_path
+
+            rel_file = filename if rel == "." else f"{rel}/{filename}"
+            yield full_path, remote_path, rel_file
 
 
 def compute_total_size(target_path):
     total = 0
-    for full_path, _ in iter_upload_entries(target_path):
+    for full_path, _, _ in iter_upload_entries(target_path):
         try:
             total += os.path.getsize(full_path)
         except FileNotFoundError:
@@ -434,7 +436,6 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -477,8 +478,7 @@ if __name__ == "__main__":
     to_upload = []
     skipped_count = 0
     skipped_bytes = 0
-    for file_path, remote_path in iter_upload_entries(target_path):
-        rel_file = os.path.relpath(file_path, target_path).replace("\\", "/")
+    for file_path, remote_path, rel_file in iter_upload_entries(target_path):
         st = os.stat(file_path)
         size = st.st_size
         mtime_ns = st.st_mtime_ns
