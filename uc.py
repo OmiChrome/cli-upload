@@ -1288,7 +1288,9 @@ def _download_chunk_parallel(session, url, filename, byte_start, byte_end, chunk
             if not fut.result():
                 return None
 
-    return bytes(chunk_data)
+    # Performance: Return bytearray directly instead of copying it to bytes
+    # to save memory and avoid an expensive allocation/copy operation.
+    return chunk_data
 
 
 def _upload_pipe_chunk(session, upload_id, index, chunk_data, sem):
