@@ -316,7 +316,7 @@ def normalize_hosts(primary_host, include_fallbacks):
 
 
 def main():
-    global start_time
+    global start_time, LOG_FILE, KEY_FILE, RESUME_DIR
 
     parser = argparse.ArgumentParser(description="Upload file/folder to GoFile")
     parser.add_argument("target", help="File or folder to upload")
@@ -344,7 +344,6 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -356,7 +355,8 @@ def main():
                 args.token = f.read().strip()
         else:
             args.token = DEFAULT_TOKEN
-            with open(key_path, "w") as f:
+            fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
                 f.write(DEFAULT_TOKEN)
 
     if args.account_id is None:

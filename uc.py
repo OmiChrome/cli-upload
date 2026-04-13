@@ -202,7 +202,8 @@ def load_key(override_key=None):
 
 def prompt_key():
     """Ask the user for their API key and validate it."""
-    key = input("UC Files API Key (32-char hash): ").strip()
+    import getpass
+    key = getpass.getpass("UC Files API Key (32-char hash): ").strip()
     if not key:
         console.print("[red]No key provided. Exiting.[/red]")
         sys.exit(1)
@@ -234,9 +235,15 @@ def validate_key(session, key):
 def save_key(key):
     """Persist a validated key to ~/.uc_key with restrictive permissions."""
     key_path = Path(os.path.expanduser(KEY_FILE))
-    key_path.write_text(key)
-    with contextlib.suppress(OSError):  # Windows doesn't support Unix permissions
-        key_path.chmod(stat.S_IRUSR | stat.S_IWUSR)  # 0600 — owner-only
+    try:
+        fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(key)
+    except OSError:
+        # Fallback for Windows or unusual environments
+        key_path.write_text(key)
+        with contextlib.suppress(OSError):
+            key_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
 
 
 def make_session():
