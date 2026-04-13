@@ -47,6 +47,7 @@ from rich.progress import (
     TextColumn,
     TimeElapsedColumn,
 )
+from rich.prompt import Prompt
 from rich.table import Column
 from rich.text import Text
 
@@ -202,7 +203,7 @@ def load_key(override_key=None):
 
 def prompt_key():
     """Ask the user for their API key and validate it."""
-    key = input("UC Files API Key (32-char hash): ").strip()
+    key = Prompt.ask("UC Files API Key (32-char hash)", password=True).strip()
     if not key:
         console.print("[red]No key provided. Exiting.[/red]")
         sys.exit(1)
@@ -1653,20 +1654,21 @@ def main():
         API_KEY = prompt_key()
         was_prompted = True
 
-    account_info = validate_key(session, API_KEY)
-    if not account_info:
-        console.print("[red]Invalid API key. Please check and try again.[/red]")
-        sys.exit(1)
+    with console.status("[dim]Verifying account...[/dim]", spinner="dots"):
+        account_info = validate_key(session, API_KEY)
+        if not account_info:
+            console.print("[red]Invalid API key. Please check and try again.[/red]")
+            sys.exit(1)
 
-    # save key: always persist a validated key, whether from --key or from first prompt
-    key_path = Path(os.path.expanduser(KEY_FILE))
-    if args.key or was_prompted or not key_path.exists() or key_path.stat().st_size == 0:
-        save_key(API_KEY)
-        console.print(f"[dim]Key verified and saved to `{key_path.resolve()}`[/dim]")
+        # save key: always persist a validated key, whether from --key or from first prompt
+        key_path = Path(os.path.expanduser(KEY_FILE))
+        if args.key or was_prompted or not key_path.exists() or key_path.stat().st_size == 0:
+            save_key(API_KEY)
+            console.print(f"[dim]Key verified and saved to `{key_path.resolve()}`[/dim]")
 
-    # Fetch limits and show account info
-    is_premium = account_info.get("is_premium", False)
-    fetch_limits(session, is_premium)
+        # Fetch limits and show account info
+        is_premium = account_info.get("is_premium", False)
+        fetch_limits(session, is_premium)
 
     premium_label = "[gold1]Premium[/gold1]" if is_premium else "Free"
     login_msg = f"Logged in as: {account_info.get('hash')[:8]}... [{premium_label}]"
