@@ -1,0 +1,4 @@
+## 2024-05-18 - [Secure API Key Storage]
+**Vulnerability:** API keys were being stored in `~/.viking_key` and `~/.gofile_key` using standard file writes (`open(..., "w")`), resulting in permissive default file permissions (e.g., `-rw-rw-r--`). The `uc.py` script was also logging the API key in the terminal because it used `input()` instead of `getpass.getpass()`.
+**Learning:** Default Python file operations do not restrict visibility to the owning user. Storing sensitive credentials without explicitly locking file permissions (e.g., `0o600`) leaves them exposed to other users on multi-user systems. Echoing credentials back to the user via standard `input()` increases exposure risks to shoulder surfing or screen recordings.
+**Prevention:** Use atomic file creation tools like `os.open(..., os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)` and `os.fdopen()` to tightly scope access limits at creation. Use `getpass.getpass()` for sensitive terminal input.
