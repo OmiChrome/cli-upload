@@ -1,0 +1,4 @@
+## 2024-05-14 - Inconsistent Credential File Permissions & Plaintext Input
+**Vulnerability:** API keys and user hashes were being saved to local files (`~/.gofile_key`, `~/.viking_key`) with default umask permissions, making them readable by other users on the system. Additionally, the CLI prompt for the API key in `uc.py` used `input()`, echoing the secret to the terminal in plaintext.
+**Learning:** Security patterns (like `os.chmod` to restrict file permissions to `0600`) were applied in one script (`uc.py`) but not consistently across all related scripts in the same project. The lack of standard libraries like `getpass` for sensitive input resulted in unnecessary exposure.
+**Prevention:** Establish a project-wide utility for handling sensitive configuration and user prompts. Review all scripts for consistent application of secure file handling (e.g., using `stat.S_IRUSR | stat.S_IWUSR`).
