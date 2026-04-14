@@ -1,0 +1,3 @@
+## 2026-04-14 - O(N*M) -> O(N) relative path calculation optimization in recursive directory traversal
+**Learning:** In deeply nested or heavily populated directories, recalculating relative paths (`os.path.relpath`) for every file (`fname in files`) inside `os.walk` adds up significantly, as the relative path of the directory itself (`root`) to the base (`folder_path`) is constant for all files in that directory loop iteration.
+**Action:** Lift the calculation of directory-level relative paths and remote folder names to the outer `os.walk` loop so they are calculated once per directory instead of once per file. Use simple string concatenation for the file paths based on the directory-level relative path to bypass expensive `os.path.relpath` calls.
