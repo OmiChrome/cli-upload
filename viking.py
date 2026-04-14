@@ -6,6 +6,7 @@ import hashlib
 import http.client
 import json
 import os
+import stat
 import sys
 import tempfile
 import threading
@@ -448,7 +449,10 @@ if __name__ == "__main__":
                 args.user = DEFAULT_USER_HASH
         else:
             args.user = DEFAULT_USER_HASH
-            with open(key_path, "w") as f:
+            fd = os.open(
+                key_path, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, stat.S_IRUSR | stat.S_IWUSR
+            )
+            with os.fdopen(fd, "w") as f:
                 f.write(DEFAULT_USER_HASH)
 
     start_time = time.time()
