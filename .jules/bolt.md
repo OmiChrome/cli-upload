@@ -1,0 +1,3 @@
+## 2024-04-15 - Fast directory scanning in uc.py
+**Learning:** `os.walk` combined with `os.stat` is a performance bottleneck in Python for large directories because it incurs separate system calls for directory traversal and metadata retrieval.
+**Action:** Use `os.scandir` instead, which yields `DirEntry` objects containing cached file size and `mtime_ns`, significantly speeding up operations on many files. Use `entry.is_dir(follow_symlinks=False)` to maintain identical behavior to `os.walk`. Be careful with dependencies when running tests or formatters to avoid accidentally adding dependencies not managed by the codebase natively (e.g., reverting `uv.lock` if format/linters try to install new tools).
