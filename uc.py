@@ -1422,39 +1422,54 @@ def process_folder(session, folder_path, dest_folder="", resume=True):
     to_upload = []
     skipped_count = 0
     skipped_bytes = 0
-    for root, _dirs, files in os.walk(folder_path):
-        for fname in files:
-            if fname == LOG_FILE:
-                continue
-            local_path = os.path.join(root, fname)
-            rel_file = os.path.relpath(local_path, folder_path).replace("\\", "/")
-            st = os.stat(local_path)
-            size = st.st_size
-            mtime_ns = st.st_mtime_ns
-            rel_dir = os.path.relpath(root, folder_path)
 
-            if dest_folder:
-                if rel_dir == ".":
-                    remote_folder = f"{dest_folder}/{base_name}".replace("\\", "/")
-                else:
-                    remote_folder = f"{dest_folder}/{base_name}/{rel_dir}".replace("\\", "/")
+    def _scan_folder(path, current_rel_dir):
+        nonlocal skipped_count, skipped_bytes
+
+        if dest_folder:
+            if current_rel_dir == "":
+                remote_folder = f"{dest_folder}/{base_name}".replace("\\", "/")
             else:
-                if rel_dir == ".":
-                    remote_folder = base_name
-                else:
-                    remote_folder = f"{base_name}/{rel_dir}".replace("\\", "/")
+                remote_folder = f"{dest_folder}/{base_name}/{current_rel_dir}".replace("\\", "/")
+        else:
+            if current_rel_dir == "":
+                remote_folder = base_name
+            else:
+                remote_folder = f"{base_name}/{current_rel_dir}".replace("\\", "/")
 
-            done_entry = resume_state["done"].get(rel_file)
-            if (
-                isinstance(done_entry, dict)
-                and done_entry.get("size") == size
-                and done_entry.get("mtime_ns") == mtime_ns
-            ):
-                skipped_count += 1
-                skipped_bytes += size
-                continue
+        try:
+            with os.scandir(path) as it:
+                for entry in it:
+                    if entry.is_file():
+                        fname = entry.name
+                        if fname == LOG_FILE:
+                            continue
 
-            to_upload.append((local_path, remote_folder, rel_file, size, mtime_ns))
+                        rel_file = fname if current_rel_dir == "" else f"{current_rel_dir}/{fname}"
+
+                        st = entry.stat()
+                        size = st.st_size
+                        mtime_ns = st.st_mtime_ns
+
+                        done_entry = resume_state["done"].get(rel_file)
+                        if (
+                            isinstance(done_entry, dict)
+                            and done_entry.get("size") == size
+                            and done_entry.get("mtime_ns") == mtime_ns
+                        ):
+                            skipped_count += 1
+                            skipped_bytes += size
+                            continue
+
+                        to_upload.append((entry.path, remote_folder, rel_file, size, mtime_ns))
+                    elif entry.is_dir(follow_symlinks=False):
+                        fname = entry.name
+                        next_rel = fname if current_rel_dir == "" else f"{current_rel_dir}/{fname}"
+                        _scan_folder(entry.path, next_rel)
+        except OSError as exc:
+            log(f"Error accessing {path}: {exc}")
+
+    _scan_folder(folder_path, "")
 
     if not to_upload:
         console.print(
