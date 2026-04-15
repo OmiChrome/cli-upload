@@ -46,6 +46,7 @@ from rich.progress import (
     SpinnerColumn,
     TextColumn,
     TimeElapsedColumn,
+    TimeRemainingColumn,
 )
 from rich.table import Column
 from rich.text import Text
@@ -120,6 +121,7 @@ overall_progress = Progress(
     TextColumn("{task.description}"),
     TimeElapsedColumn(),
     AverageSpeedColumn(),
+    TimeRemainingColumn(),
     TextColumn("{task.fields[skip_text]}"),
     console=console,
 )
@@ -148,6 +150,7 @@ file_progress = Progress(
     uv_bar,
     DownloadColumn(table_column=Column(justify="right", width=17)),
     AverageSpeedColumn(table_column=Column(justify="right", width=12)),
+    TimeRemainingColumn(table_column=Column(justify="right", width=10)),
     console=console,
     expand=True,
 )
