@@ -1423,26 +1423,36 @@ def process_folder(session, folder_path, dest_folder="", resume=True):
     skipped_count = 0
     skipped_bytes = 0
     for root, _dirs, files in os.walk(folder_path):
+        # ⚡ Bolt Optimization: Hoist rel_dir and remote_folder calculation outside the inner loop
+        # This prevents redundant os.path.relpath calls for every single file in the directory
+        rel_dir_sys = os.path.relpath(root, folder_path)
+        rel_dir = rel_dir_sys.replace("\\", "/")
+
+        if dest_folder:
+            if rel_dir_sys == ".":
+                remote_folder = f"{dest_folder}/{base_name}".replace("\\", "/")
+            else:
+                remote_folder = f"{dest_folder}/{base_name}/{rel_dir}".replace("\\", "/")
+        else:
+            if rel_dir_sys == ".":
+                remote_folder = base_name
+            else:
+                remote_folder = f"{base_name}/{rel_dir}".replace("\\", "/")
+
         for fname in files:
             if fname == LOG_FILE:
                 continue
             local_path = os.path.join(root, fname)
-            rel_file = os.path.relpath(local_path, folder_path).replace("\\", "/")
+
+            # ⚡ Bolt Optimization: Compute rel_file simply using pre-calculated rel_dir instead of os.path.relpath
+            if rel_dir_sys == ".":
+                rel_file = fname
+            else:
+                rel_file = f"{rel_dir}/{fname}"
+
             st = os.stat(local_path)
             size = st.st_size
             mtime_ns = st.st_mtime_ns
-            rel_dir = os.path.relpath(root, folder_path)
-
-            if dest_folder:
-                if rel_dir == ".":
-                    remote_folder = f"{dest_folder}/{base_name}".replace("\\", "/")
-                else:
-                    remote_folder = f"{dest_folder}/{base_name}/{rel_dir}".replace("\\", "/")
-            else:
-                if rel_dir == ".":
-                    remote_folder = base_name
-                else:
-                    remote_folder = f"{base_name}/{rel_dir}".replace("\\", "/")
 
             done_entry = resume_state["done"].get(rel_file)
             if (
