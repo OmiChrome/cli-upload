@@ -1,0 +1,4 @@
+## 2024-05-28 - Path Traversal in URL Processing
+**Vulnerability:** A path traversal vulnerability existed in `uc.py` within `_filename_from_url`. The code extracted the filename via `os.path.basename()` before `unquote()`ing the URL path. This meant an attacker could bypass the `basename` check by providing URL-encoded slashes (`%2F`) or backslashes (`%5C`), resulting in filenames like `../../etc/passwd` being accepted after decoding.
+**Learning:** `unquote` must always happen *before* validation or path manipulation functions like `os.path.basename`. Additionally, converting backslashes to forward slashes before `basename` acts as a defense-in-depth measure against Windows-style payloads targeting POSIX systems.
+**Prevention:** Always decode URL parameters before applying path sanitization, and explicitly replace `\` with `/` when dealing with user-controlled cross-platform filenames.
