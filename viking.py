@@ -76,9 +76,12 @@ def _load_resume_state(state_path):
 
 def _save_resume_state(state_path, state):
     try:
-        tmp = state_path.with_suffix(state_path.suffix + ".tmp")
-        tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(state_path)
+        # Securely create a temporary file in the same directory
+        fd, tmp_path = tempfile.mkstemp(dir=state_path.parent, suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False)
+        # Atomically replace the target file
+        os.replace(tmp_path, state_path)
     except Exception as e:
         log(f"Resume state write failed ({state_path}): {e}")
 
