@@ -263,10 +263,12 @@ def iter_upload_entries(target_path):
 
     base_dir = os.path.normpath(os.path.abspath(target_path))
     for root, _, files in os.walk(base_dir):
+        # Performance: Calculate folder paths once per directory instead of per-file
+        root_abs = os.path.normpath(os.path.abspath(root))
         for filename in files:
             full = os.path.join(root, filename)
             # Directory uploads keep exact local tree structure on remote.
-            yield full, os.path.normpath(os.path.abspath(root))
+            yield full, root_abs
 
 
 def build_remote_folder_tree(token, root_folder_id, target_dir, set_public=None):
@@ -278,10 +280,11 @@ def build_remote_folder_tree(token, root_folder_id, target_dir, set_public=None)
     folder_map = {base_dir: root_remote_id}
 
     for root, dirs, _ in os.walk(base_dir):
+        # Performance: Calculate folder paths once per directory instead of per-file
         curr_abs = os.path.normpath(os.path.abspath(root))
         parent_remote_id = folder_map[curr_abs]
         for d in dirs:
-            local_abs = os.path.normpath(os.path.abspath(os.path.join(root, d)))
+            local_abs = os.path.join(curr_abs, d)
             created = create_folder(token, parent_remote_id, d, set_public)
             if not created:
                 raise RuntimeError(f"Failed to create remote folder for {local_abs}")
