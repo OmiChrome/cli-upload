@@ -1,0 +1,3 @@
+## 2024-04-23 - Masking Sensitive Inputs in CLI Applications
+**Learning:** Terminal applications often prompt users for sensitive information like API keys or passwords. Using standard input functions leaves these keys visible on the screen in plain text, making them susceptible to shoulder surfing or accidental exposure if the terminal session is recorded or screenshared.
+**Action:** Always use secure input prompts (like `Prompt.ask(..., password=True)` from `rich` or standard `getpass`) when asking for sensitive data in CLI applications to mask the input with asterisks or hide it completely.

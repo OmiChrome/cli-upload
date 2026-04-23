@@ -38,6 +38,7 @@ from requests.adapters import HTTPAdapter
 from rich.console import Console, Group
 from rich.filesize import decimal
 from rich.live import Live
+from rich.prompt import Prompt
 from rich.progress import (
     BarColumn,
     DownloadColumn,
@@ -202,7 +203,7 @@ def load_key(override_key=None):
 
 def prompt_key():
     """Ask the user for their API key and validate it."""
-    key = input("UC Files API Key (32-char hash): ").strip()
+    key = Prompt.ask("UC Files API Key (32-char hash)", password=True).strip()
     if not key:
         console.print("[red]No key provided. Exiting.[/red]")
         sys.exit(1)
