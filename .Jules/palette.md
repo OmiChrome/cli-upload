@@ -1,0 +1,3 @@
+## 2024-05-18 - Mask Sensitive CLI Input
+**Learning:** For command-line interfaces (CLIs), users expect sensitive information like API keys or passwords to be masked while typing. Using `input()` exposes credentials directly on the screen, creating a poor UX and security risk.
+**Action:** Always use Python's built-in `getpass.getpass()` module (or equivalent in other languages) when prompting for sensitive strings in terminal environments.
