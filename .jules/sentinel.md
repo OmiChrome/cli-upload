@@ -1,0 +1,4 @@
+## 2024-05-18 - Path Traversal bypass via delayed URL decoding
+**Vulnerability:** Path traversal in `uc.py` via URL decoding (`unquote()`) and Content-Disposition header extraction. The URL was passed to `os.path.basename()` *before* being unquoted, meaning `%2E%2E%2Fetc%2Fpasswd` bypassed path-stripping because it had no literal slashes yet, and then was decoded to `../../etc/passwd` leading to path traversal in subsequent `os.path.join`.
+**Learning:** `os.path.basename` must always be applied *after* all decoding/unescaping steps. In addition, when extracting path bases, replacing Windows-style backslashes (`\`) with forward slashes (`/`) ensures that POSIX execution environments correctly strip Windows-style path traversal attempts (`..\..\`).
+**Prevention:** Always unquote and normalize (`.replace('\\', '/')`) untrusted paths or filenames *before* isolating the filename with `os.path.basename()`.
