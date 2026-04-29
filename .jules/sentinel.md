@@ -1,0 +1,4 @@
+## 2024-05-24 - Secure Temporary Directories
+**Vulnerability:** Predictable temporary files causing arbitrary file overwrite vulnerabilities via `.tmp` symlink attacks. The scripts used `tempfile.gettempdir()` (`/tmp` on Linux) to store state files and downloads, which could be abused by local attackers creating symlinks in `/tmp` to point to sensitive files.
+**Learning:** Hardcoding `/tmp` or using default temporary directories for predictable filenames opens up the application to local privilege escalation and denial-of-service in multi-user environments.
+**Prevention:** Always use secure, user-specific directories (e.g., `os.path.expanduser("~/.app_name")`) or use randomized temporary files explicitly (`tempfile.mkstemp` or `tempfile.TemporaryDirectory`). Ensure proper permissions and avoid predictable filenames in world-writable directories.
