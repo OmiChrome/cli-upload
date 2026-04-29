@@ -1,0 +1,5 @@
+## 2024-05-18 - Rich UI Updates Throttle CPU
+
+**Learning:** When using python `requests` multipart file upload, or standard IO bound chunk streaming in multi-threaded environment where many 4-8KB chunks are read rapidly, calling `rich.progress.Progress.update()` frequently on individual tasks causes severe lock contention under the hood. Even updating one file progress bar synchronously can create huge CPU bottlenecks (e.g. 30 seconds of CPU overhead on an otherwise 0.03 second read operation when simulated at speed). `rich` does its own refresh rate limiting (usually 10Hz), but the lock acquisition and state update on every 8KB buffer boundary crushes thread performance.
+
+**Action:** Whenever streaming reads to the network using `read()` blocks, always batch up progress updates for the console using thread-safe (or globally locked) accumulator variables. Throttle calls to `progress.update()` to once every 512KB to 1MB. Do not let `requests` directly drive progress updates per block via an iterator without an accumulator. Flush the accumulator completely at the end of the upload (or on fail).
