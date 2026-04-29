@@ -54,7 +54,8 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
+    base_dir = RESUME_DIR if RESUME_DIR else os.path.join(os.path.expanduser("~"), ".viking_resume")
+    os.makedirs(base_dir, exist_ok=True)
     return Path(base_dir) / f".viking_resume_{key}.json"
 
 
@@ -434,10 +435,10 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
-    RESUME_DIR = args.resume_dir or tempfile.gettempdir()
+    RESUME_DIR = args.resume_dir or os.path.join(os.path.expanduser("~"), ".viking_resume")
+    os.makedirs(RESUME_DIR, exist_ok=True)
 
     if args.user is None:
         key_path = os.path.expanduser(KEY_FILE)

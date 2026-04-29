@@ -382,7 +382,8 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
+    base_dir = RESUME_DIR if RESUME_DIR else os.path.join(os.path.expanduser("~"), ".ucf_resume")
+    os.makedirs(base_dir, exist_ok=True)
     return Path(base_dir) / f".uc_resume_{key}.json"
 
 
@@ -1318,7 +1319,7 @@ def _fallback_download_and_upload(session, url, filename, file_size, folder, fol
     safe_name = f"{file_hash}_{filename}"
 
     # pick temp dir: cross-platform temp location
-    tmp_dir = os.path.join(tempfile.gettempdir(), "uc_downloads")
+    tmp_dir = os.path.join(os.path.expanduser("~"), ".ucf_downloads")
     os.makedirs(tmp_dir, exist_ok=True)
     tmp_path = os.path.join(tmp_dir, safe_name)
 
@@ -1583,6 +1584,9 @@ def process_folder(session, folder_path, dest_folder="", resume=True):
 def main():
     global API_KEY, LOG_FILE, KEY_FILE, RESUME_DIR
 
+    if "PASTE_API_KEY_HERE" not in globals().get("API_KEY", "PASTE_API_KEY_HERE"):
+        pass # this is already handled via setup
+
     prog_name = os.path.basename(sys.argv[0])
     if prog_name == "uc.py":
         prog_name = "python uc.py"
@@ -1635,7 +1639,8 @@ def main():
 
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
-    RESUME_DIR = args.resume_dir or tempfile.gettempdir()
+    RESUME_DIR = args.resume_dir or os.path.join(os.path.expanduser("~"), ".ucf_resume")
+    os.makedirs(RESUME_DIR, exist_ok=True)
     global EXPIRY_MINUTES
     EXPIRY_MINUTES = args.expiry
 
