@@ -87,6 +87,7 @@ log_lock = threading.Lock()
 active_uploads = {}
 atomic_bytes_done = 0  # True uploaded byte count
 last_ui_update_bytes = 0  # For throttling
+file_update_accumulators = {}  # Per-file update throttling
 is_folder_mode = False
 progress_active = False
 EXPIRY_MINUTES = 0  # default: no expiry
@@ -506,11 +507,18 @@ def start_progress(filename, total_size, folder_mode=False):
 
 
 def finish_progress(filename, size, url, elapsed=None, speed=None):
-    global progress_active, file_progress, rich_live, task_ids
+    global progress_active, file_progress, rich_live, task_ids, file_update_accumulators
     with progress_lock:
         # Stop and remove individual task immediately to avoid clutter
         if filename in task_ids:
             task_id = task_ids[filename]
+
+            # flush any remaining progress before removal
+            if filename in file_update_accumulators:
+                if file_update_accumulators[filename] > 0:
+                    file_progress.update(task_id, advance=file_update_accumulators[filename])
+                del file_update_accumulators[filename]
+
             file_progress.update(task_id, visible=False)
             file_progress.remove_task(task_id)
             del task_ids[filename]
@@ -545,12 +553,15 @@ def finish_progress(filename, size, url, elapsed=None, speed=None):
 
 
 def fail_progress(filename, exc):
-    global progress_active, file_progress, rich_live, task_ids
+    global progress_active, file_progress, rich_live, task_ids, file_update_accumulators
     with progress_lock:
         if filename in task_ids:
             task_id = task_ids[filename]
             file_progress.remove_task(task_id)
             del task_ids[filename]
+
+            if filename in file_update_accumulators:
+                del file_update_accumulators[filename]
 
         if filename in active_uploads:
             del active_uploads[filename]
@@ -568,6 +579,7 @@ def add_progress(filename, n):
     global \
         atomic_bytes_done, \
         last_ui_update_bytes, \
+        file_update_accumulators, \
         overall_progress, \
         file_progress, \
         task_ids, \
@@ -586,9 +598,11 @@ def add_progress(filename, n):
             overall_progress.update(total_task_id, completed=current_total)
             last_ui_update_bytes = current_total
 
-    # Individual file bars are updated immediately (they handle their own frame limiting in Rich)
-    if file_progress and filename in task_ids:
-        file_progress.update(task_ids[filename], advance=n)
+        if file_progress and filename in task_ids:
+            file_update_accumulators[filename] = file_update_accumulators.get(filename, 0) + n
+            if file_update_accumulators[filename] > (512 * 1024):
+                file_progress.update(task_ids[filename], advance=file_update_accumulators[filename])
+                file_update_accumulators[filename] = 0
 
 
 # --- FOLDER MANAGEMENT ---
