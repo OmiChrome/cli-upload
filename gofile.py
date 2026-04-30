@@ -263,10 +263,13 @@ def iter_upload_entries(target_path):
 
     base_dir = os.path.normpath(os.path.abspath(target_path))
     for root, _, files in os.walk(base_dir):
+        if not files:
+            continue
+        remote_root = os.path.normpath(os.path.abspath(root))
         for filename in files:
             full = os.path.join(root, filename)
             # Directory uploads keep exact local tree structure on remote.
-            yield full, os.path.normpath(os.path.abspath(root))
+            yield full, remote_root
 
 
 def build_remote_folder_tree(token, root_folder_id, target_dir, set_public=None):
@@ -316,7 +319,7 @@ def normalize_hosts(primary_host, include_fallbacks):
 
 
 def main():
-    global start_time
+    global start_time, LOG_FILE, KEY_FILE, RESUME_DIR
 
     parser = argparse.ArgumentParser(description="Upload file/folder to GoFile")
     parser.add_argument("target", help="File or folder to upload")
@@ -344,7 +347,6 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
