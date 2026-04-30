@@ -390,13 +390,15 @@ def iter_upload_entries(target_path):
 
     folder_name = os.path.basename(os.path.normpath(target_path))
     for root, _, files in os.walk(target_path):
+        if not files:
+            continue
+        rel = os.path.relpath(root, target_path)
+        # Always preserve "<root-folder>/<subfolder...>" structure on remote.
+        remote_path = folder_name if rel == "." else f"{folder_name}/{rel.replace(os.sep, '/')}"
         for filename in files:
             full_path = os.path.join(root, filename)
             if should_skip(full_path):
                 continue
-            rel = os.path.relpath(root, target_path)
-            # Always preserve "<root-folder>/<subfolder...>" structure on remote.
-            remote_path = folder_name if rel == "." else f"{folder_name}/{rel.replace(os.sep, '/')}"
             yield full_path, remote_path
 
 
@@ -434,7 +436,6 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()

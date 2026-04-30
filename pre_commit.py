@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 # Configuration: Files and the variable names to protect
@@ -14,6 +15,7 @@ PRE_COMMIT_HOOK = HOOKS_DIR / "pre-commit"
 POST_COMMIT_HOOK = HOOKS_DIR / "post-commit"
 
 PRE_COMMIT_SCRIPT = r"""import os
+import sys
 import re
 import json
 from pathlib import Path
