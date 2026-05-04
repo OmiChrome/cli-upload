@@ -202,7 +202,7 @@ def load_key(override_key=None):
 
 def prompt_key():
     """Ask the user for their API key and validate it."""
-    key = input("UC Files API Key (32-char hash): ").strip()
+    key = console.input("🔑 [cyan]UC Files API Key (32-char hash):[/cyan] ", password=True).strip()
     if not key:
         console.print("[red]No key provided. Exiting.[/red]")
         sys.exit(1)
