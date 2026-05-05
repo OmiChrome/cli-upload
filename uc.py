@@ -25,7 +25,6 @@ import secrets
 import shutil
 import stat
 import sys
-import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -382,7 +381,11 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
+    if RESUME_DIR:
+        base_dir = RESUME_DIR
+    else:
+        base_dir = os.path.expanduser("~/.cache/uc")
+        os.makedirs(base_dir, mode=0o700, exist_ok=True)
     return Path(base_dir) / f".uc_resume_{key}.json"
 
 
@@ -1318,8 +1321,8 @@ def _fallback_download_and_upload(session, url, filename, file_size, folder, fol
     safe_name = f"{file_hash}_{filename}"
 
     # pick temp dir: cross-platform temp location
-    tmp_dir = os.path.join(tempfile.gettempdir(), "uc_downloads")
-    os.makedirs(tmp_dir, exist_ok=True)
+    tmp_dir = os.path.expanduser("~/.cache/uc/downloads")
+    os.makedirs(tmp_dir, mode=0o700, exist_ok=True)
     tmp_path = os.path.join(tmp_dir, safe_name)
 
     # support resuming a partial download
@@ -1635,7 +1638,11 @@ def main():
 
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
-    RESUME_DIR = args.resume_dir or tempfile.gettempdir()
+    if args.resume_dir:
+        RESUME_DIR = args.resume_dir
+    else:
+        RESUME_DIR = os.path.expanduser("~/.cache/uc")
+        os.makedirs(RESUME_DIR, mode=0o700, exist_ok=True)
     global EXPIRY_MINUTES
     EXPIRY_MINUTES = args.expiry
 

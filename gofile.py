@@ -8,7 +8,6 @@ import json
 import os
 import socket
 import sys
-import tempfile
 import threading
 import time
 import urllib.error
@@ -61,7 +60,11 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
+    if RESUME_DIR:
+        base_dir = RESUME_DIR
+    else:
+        base_dir = os.path.expanduser("~/.cache/gofile")
+        os.makedirs(base_dir, mode=0o700, exist_ok=True)
     return Path(base_dir) / f".gofile_resume_{key}.json"
 
 
@@ -316,6 +319,7 @@ def normalize_hosts(primary_host, include_fallbacks):
 
 
 def main():
+    global LOG_FILE, KEY_FILE, RESUME_DIR # type: ignore
     global start_time
 
     parser = argparse.ArgumentParser(description="Upload file/folder to GoFile")
@@ -344,10 +348,13 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
-    RESUME_DIR = args.resume_dir or tempfile.gettempdir()
+    if args.resume_dir:
+        RESUME_DIR = args.resume_dir
+    else:
+        RESUME_DIR = os.path.expanduser("~/.cache/gofile")
+        os.makedirs(RESUME_DIR, mode=0o700, exist_ok=True)
 
     key_path = os.path.expanduser(KEY_FILE)
     if args.token is None:
