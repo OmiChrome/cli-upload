@@ -1422,39 +1422,66 @@ def process_folder(session, folder_path, dest_folder="", resume=True):
     to_upload = []
     skipped_count = 0
     skipped_bytes = 0
-    for root, _dirs, files in os.walk(folder_path):
-        for fname in files:
-            if fname == LOG_FILE:
-                continue
-            local_path = os.path.join(root, fname)
-            rel_file = os.path.relpath(local_path, folder_path).replace("\\", "/")
-            st = os.stat(local_path)
-            size = st.st_size
-            mtime_ns = st.st_mtime_ns
-            rel_dir = os.path.relpath(root, folder_path)
 
-            if dest_folder:
-                if rel_dir == ".":
-                    remote_folder = f"{dest_folder}/{base_name}".replace("\\", "/")
-                else:
-                    remote_folder = f"{dest_folder}/{base_name}/{rel_dir}".replace("\\", "/")
+    # Use stack-based os.scandir for much faster folder traversal
+    # by avoiding redundant os.stat() calls and path calculations
+    stack = [(folder_path, ".")]
+    while stack:
+        current_path, current_rel_dir = stack.pop()
+
+        rel_dir_normalized = current_rel_dir.replace("\\", "/")
+
+        # Calculate remote folder once per directory
+        if dest_folder:
+            if current_rel_dir == ".":
+                remote_folder = f"{dest_folder}/{base_name}".replace("\\", "/")
             else:
-                if rel_dir == ".":
-                    remote_folder = base_name
-                else:
-                    remote_folder = f"{base_name}/{rel_dir}".replace("\\", "/")
+                remote_folder = f"{dest_folder}/{base_name}/{rel_dir_normalized}".replace("\\", "/")
+        else:
+            if current_rel_dir == ".":
+                remote_folder = base_name
+            else:
+                remote_folder = f"{base_name}/{rel_dir_normalized}".replace("\\", "/")
 
-            done_entry = resume_state["done"].get(rel_file)
-            if (
-                isinstance(done_entry, dict)
-                and done_entry.get("size") == size
-                and done_entry.get("mtime_ns") == mtime_ns
-            ):
-                skipped_count += 1
-                skipped_bytes += size
-                continue
+        try:
+            with os.scandir(current_path) as it:
+                for entry in it:
+                    if entry.is_dir(follow_symlinks=False):
+                        next_rel_dir = (
+                            entry.name
+                            if current_rel_dir == "."
+                            else f"{current_rel_dir}/{entry.name}"
+                        )
+                        stack.append((entry.path, next_rel_dir))
+                    elif entry.is_file():
+                        fname = entry.name
+                        if fname == LOG_FILE:
+                            continue
 
-            to_upload.append((local_path, remote_folder, rel_file, size, mtime_ns))
+                        if current_rel_dir == ".":
+                            rel_file = fname
+                        else:
+                            rel_file = f"{rel_dir_normalized}/{fname}"
+
+                        # Use cached stat from DirEntry
+                        st = entry.stat()
+                        size = st.st_size
+                        mtime_ns = st.st_mtime_ns
+                        local_path = entry.path
+
+                        done_entry = resume_state["done"].get(rel_file)
+                        if (
+                            isinstance(done_entry, dict)
+                            and done_entry.get("size") == size
+                            and done_entry.get("mtime_ns") == mtime_ns
+                        ):
+                            skipped_count += 1
+                            skipped_bytes += size
+                            continue
+
+                        to_upload.append((local_path, remote_folder, rel_file, size, mtime_ns))
+        except OSError as e:
+            log(f"Warning: Could not read directory {current_path}: {e}")
 
     if not to_upload:
         console.print(
