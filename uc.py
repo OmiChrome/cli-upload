@@ -197,6 +197,8 @@ def load_key(override_key=None):
         key = key_path.read_text().strip()
         if key:
             return key
+    if API_KEY and API_KEY != "PASTE_API_KEY_HERE":
+        return API_KEY
     return ""
 
 
@@ -382,7 +384,7 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
+    base_dir = RESUME_DIR if RESUME_DIR else os.path.expanduser("~")
     return Path(base_dir) / f".uc_resume_{key}.json"
 
 
@@ -1164,7 +1166,7 @@ def _filename_from_url(url):
     from urllib.parse import unquote, urlparse
 
     path = urlparse(url).path
-    name = unquote(os.path.basename(path))
+    name = os.path.basename(unquote(path))
     return name if name else "download"
 
 
@@ -1318,7 +1320,7 @@ def _fallback_download_and_upload(session, url, filename, file_size, folder, fol
     safe_name = f"{file_hash}_{filename}"
 
     # pick temp dir: cross-platform temp location
-    tmp_dir = os.path.join(tempfile.gettempdir(), "uc_downloads")
+    tmp_dir = os.path.join(os.path.expanduser("~"), ".uc_downloads")
     os.makedirs(tmp_dir, exist_ok=True)
     tmp_path = os.path.join(tmp_dir, safe_name)
 

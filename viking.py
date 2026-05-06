@@ -54,7 +54,7 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
+    base_dir = RESUME_DIR if RESUME_DIR else os.path.expanduser("~")
     return Path(base_dir) / f".viking_resume_{key}.json"
 
 
@@ -410,7 +410,8 @@ def compute_total_size(target_path):
     return total
 
 
-if __name__ == "__main__":
+def main():
+    global LOG_FILE, KEY_FILE, RESUME_DIR, FILE_THREADS, CHUNK_THREADS, FORCE_LEGACY_FOR_FOLDERS
     parser = argparse.ArgumentParser()
     parser.add_argument("target", help="File or Folder")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -434,10 +435,9 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
-    RESUME_DIR = args.resume_dir or tempfile.gettempdir()
+    RESUME_DIR = args.resume_dir or os.path.expanduser("~")
 
     if args.user is None:
         key_path = os.path.expanduser(KEY_FILE)
@@ -554,3 +554,6 @@ if __name__ == "__main__":
         f"Done. Success: {ok_count}, Failed: {fail_count}, Skipped: {skipped_count} "
         f"({human_size(skipped_bytes)})"
     )
+
+if __name__ == "__main__":
+    main()
