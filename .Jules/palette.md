@@ -1,0 +1,1 @@
+## 2024-05-06 - Hide API Key Input\n**Learning:** In CLI apps, standard `input()` echoes secrets to the terminal, which is poor UX for security and privacy.\n**Action:** Always use `getpass.getpass()` for secret inputs to ensure they are masked.
