@@ -202,7 +202,8 @@ def load_key(override_key=None):
 
 def prompt_key():
     """Ask the user for their API key and validate it."""
-    key = input("UC Files API Key (32-char hash): ").strip()
+    import getpass
+    key = getpass.getpass("UC Files API Key (32-char hash): ").strip()
     if not key:
         console.print("[red]No key provided. Exiting.[/red]")
         sys.exit(1)
@@ -1653,7 +1654,8 @@ def main():
         API_KEY = prompt_key()
         was_prompted = True
 
-    account_info = validate_key(session, API_KEY)
+    with console.status("[dim]Validating API key...[/dim]", spinner="dots"):
+        account_info = validate_key(session, API_KEY)
     if not account_info:
         console.print("[red]Invalid API key. Please check and try again.[/red]")
         sys.exit(1)
