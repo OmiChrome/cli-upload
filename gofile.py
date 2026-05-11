@@ -258,15 +258,25 @@ def upload_file(filepath, folder_id, token, hosts, chunk_size, verbose=False):
 
 def iter_upload_entries(target_path):
     if os.path.isfile(target_path):
-        yield target_path, None
+        yield target_path, None, os.path.basename(target_path)
         return
 
     base_dir = os.path.normpath(os.path.abspath(target_path))
     for root, _, files in os.walk(base_dir):
+        rel_dir = os.path.relpath(root, base_dir)
+        rel_dir_fwd = rel_dir.replace("\\", "/")
+        root_abs = os.path.normpath(os.path.abspath(root))
+
         for filename in files:
             full = os.path.join(root, filename)
+
+            if rel_dir == ".":
+                rel_file = filename
+            else:
+                rel_file = f"{rel_dir_fwd}/{filename}"
+
             # Directory uploads keep exact local tree structure on remote.
-            yield full, os.path.normpath(os.path.abspath(root))
+            yield full, root_abs, rel_file
 
 
 def build_remote_folder_tree(token, root_folder_id, target_dir, set_public=None):
@@ -292,7 +302,7 @@ def build_remote_folder_tree(token, root_folder_id, target_dir, set_public=None)
 
 def compute_total_size(target_path):
     total = 0
-    for fp, _ in iter_upload_entries(target_path):
+    for fp, _, _ in iter_upload_entries(target_path):
         try:
             total += os.path.getsize(fp)
         except FileNotFoundError:
@@ -317,6 +327,7 @@ def normalize_hosts(primary_host, include_fallbacks):
 
 def main():
     global start_time
+    global LOG_FILE, KEY_FILE, RESUME_DIR
 
     parser = argparse.ArgumentParser(description="Upload file/folder to GoFile")
     parser.add_argument("target", help="File or folder to upload")
@@ -344,7 +355,6 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -400,7 +410,7 @@ def main():
     skipped_bytes = 0
 
     fail_count = 0
-    for filepath, root_dir in iter_upload_entries(target):
+    for filepath, root_dir, rel_file in iter_upload_entries(target):
         if os.path.isdir(target):
             folder_id = remote_folder_map.get(root_dir)
         else:
@@ -411,7 +421,6 @@ def main():
             fail_count += 1
             continue
 
-        rel_file = os.path.relpath(filepath, target).replace("\\", "/")
         st = os.stat(filepath)
         size = st.st_size
         mtime_ns = st.st_mtime_ns
