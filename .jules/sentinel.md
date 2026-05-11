@@ -1,0 +1,4 @@
+## 2025-02-17 - [Fix Path Traversal in URL Download]
+**Vulnerability:** The `_filename_from_url` function in `uc.py` applied `os.path.basename` to an encoded URL path before decoding it via `unquote`. This allowed path traversal characters (like `%2F..%2F`) to bypass the basename extraction and later be unquoted, creating malicious paths.
+**Learning:** Security sanitization functions like `os.path.basename` must be applied to fully decoded input data, not encoded data. Otherwise, malicious patterns can be hidden within the encoding to bypass the checks.
+**Prevention:** Always decode inputs (e.g., URL unquoting, base64 decoding) *before* passing them to validation or sanitization functions. Furthermore, for filename generation from untrusted sources, always explicitly strip directory separators (`/`, `\`) as an extra defense-in-depth measure.

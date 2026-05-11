@@ -1164,7 +1164,9 @@ def _filename_from_url(url):
     from urllib.parse import unquote, urlparse
 
     path = urlparse(url).path
-    name = unquote(os.path.basename(path))
+    name = os.path.basename(unquote(path))
+    # Security: Ensure no path traversal characters remain (e.g. backslashes on Windows)
+    name = name.replace("/", "").replace("\\", "")
     return name if name else "download"
 
 
