@@ -202,7 +202,13 @@ def load_key(override_key=None):
 
 def prompt_key():
     """Ask the user for their API key and validate it."""
-    key = input("UC Files API Key (32-char hash): ").strip()
+    try:
+        key = input("UC Files API Key (32-char hash): ").strip()
+    except EOFError:
+        console.print("\n[red]❌ Error: Non-interactive environment detected.[/red]")
+        console.print("[yellow]💡 Please provide your API key using the --key flag.[/yellow]")
+        sys.exit(1)
+
     if not key:
         console.print("[red]No key provided. Exiting.[/red]")
         sys.exit(1)
