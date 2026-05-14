@@ -434,7 +434,6 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -520,7 +519,9 @@ if __name__ == "__main__":
                             "mtime_ns": info["mtime_ns"],
                             "uploaded_at": int(time.time()),
                         }
-                        _save_resume_state(state_path, resume_state)
+                        # Periodically save state to balance performance and crash resilience
+                        if ok_count % 50 == 0:
+                            _save_resume_state(state_path, resume_state)
                     else:
                         fail_count += 1
 
@@ -543,9 +544,14 @@ if __name__ == "__main__":
                     "mtime_ns": info["mtime_ns"],
                     "uploaded_at": int(time.time()),
                 }
-                _save_resume_state(state_path, resume_state)
+                # Periodically save state to balance performance and crash resilience
+                if ok_count % 50 == 0:
+                    _save_resume_state(state_path, resume_state)
             else:
                 fail_count += 1
+
+    # Final save to capture any remaining state
+    _save_resume_state(state_path, resume_state)
 
     sys.stdout.write("\r" + " " * 140 + "\r")
     if folder_name:

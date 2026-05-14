@@ -316,7 +316,7 @@ def normalize_hosts(primary_host, include_fallbacks):
 
 
 def main():
-    global start_time
+    global start_time, LOG_FILE, KEY_FILE, RESUME_DIR
 
     parser = argparse.ArgumentParser(description="Upload file/folder to GoFile")
     parser.add_argument("target", help="File or folder to upload")
@@ -344,7 +344,6 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -454,7 +453,9 @@ def main():
                             "mtime_ns": info["mtime_ns"],
                             "uploaded_at": int(time.time()),
                         }
-                        _save_resume_state(state_path, resume_state)
+                        # Periodically save state to balance performance and crash resilience
+                        if ok_count % 50 == 0:
+                            _save_resume_state(state_path, resume_state)
                     else:
                         fail_count += 1
 
@@ -478,9 +479,14 @@ def main():
                     "mtime_ns": info["mtime_ns"],
                     "uploaded_at": int(time.time()),
                 }
-                _save_resume_state(state_path, resume_state)
+                # Periodically save state to balance performance and crash resilience
+                if ok_count % 50 == 0:
+                    _save_resume_state(state_path, resume_state)
             else:
                 fail_count += 1
+
+    # Final save to capture any remaining state
+    _save_resume_state(state_path, resume_state)
 
     sys.stdout.write("\r" + " " * 140 + "\r")
     print(
