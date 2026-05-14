@@ -1146,6 +1146,7 @@ def _probe_url(session, url):
         if "filename=" in cd:
             parts = cd.split("filename=")[-1].strip().strip('"').strip("'")
             if parts:
+                parts = parts.replace("\\", "/")
                 filename = os.path.basename(parts)  # sanitize: strip path traversal
 
         if "." not in filename:
@@ -1164,7 +1165,10 @@ def _filename_from_url(url):
     from urllib.parse import unquote, urlparse
 
     path = urlparse(url).path
-    name = unquote(os.path.basename(path))
+    unquoted = unquote(path)
+    # Prevent path traversal bypass with Windows backslashes
+    sanitized = unquoted.replace("\\", "/")
+    name = os.path.basename(sanitized)
     return name if name else "download"
 
 
