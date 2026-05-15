@@ -1,0 +1,4 @@
+## 2025-02-27 - Path Traversal in URL Download
+**Vulnerability:** A path traversal vulnerability existed in `uc.py` due to improper parsing of filenames from URL paths and `Content-Disposition` headers. Specifically, `os.path.basename` was called before `unquote` on URLs, and backslashes were not normalized. This meant Windows-style directory traversal attempts (`..\..\`) could bypass the `os.path.basename` check on Linux systems and write to arbitrary locations when unquoted.
+**Learning:** `os.path.basename` behavior is OS-dependent. On Linux, it does not treat backslashes as path separators. Always normalize backslashes to forward slashes before applying `basename`. Also, decode URL strings *before* attempting to parse filenames, otherwise encoded path separators will bypass checks.
+**Prevention:** Unquote user-provided paths first, normalize backslashes to forward slashes (`.replace('\\', '/')`), and *then* run `os.path.basename`.
