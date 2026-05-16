@@ -1163,8 +1163,8 @@ def _filename_from_url(url):
     """Extract a filename from a URL path."""
     from urllib.parse import unquote, urlparse
 
-    path = urlparse(url).path
-    name = unquote(os.path.basename(path))
+    path = unquote(urlparse(url).path)
+    name = os.path.basename(path)
     return name if name else "download"
 
 
