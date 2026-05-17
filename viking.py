@@ -54,7 +54,8 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
+    base_dir = RESUME_DIR if RESUME_DIR else os.path.expanduser("~/.viking_resume")
+    os.makedirs(base_dir, exist_ok=True)
     return Path(base_dir) / f".viking_resume_{key}.json"
 
 
@@ -76,9 +77,10 @@ def _load_resume_state(state_path):
 
 def _save_resume_state(state_path, state):
     try:
-        tmp = state_path.with_suffix(state_path.suffix + ".tmp")
-        tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(state_path)
+        fd, tmp_path = tempfile.mkstemp(dir=state_path.parent, prefix=".viking_resume_", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False)
+        os.replace(tmp_path, state_path)
     except Exception as e:
         log(f"Resume state write failed ({state_path}): {e}")
 
@@ -434,10 +436,9 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
-    RESUME_DIR = args.resume_dir or tempfile.gettempdir()
+    RESUME_DIR = args.resume_dir or os.path.expanduser("~/.viking_resume")
 
     if args.user is None:
         key_path = os.path.expanduser(KEY_FILE)
