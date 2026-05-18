@@ -1653,7 +1653,9 @@ def main():
         API_KEY = prompt_key()
         was_prompted = True
 
-    account_info = validate_key(session, API_KEY)
+    with console.status("[dim]Authenticating...[/dim]", spinner="dots"):
+        account_info = validate_key(session, API_KEY)
+
     if not account_info:
         console.print("[red]Invalid API key. Please check and try again.[/red]")
         sys.exit(1)
@@ -1666,7 +1668,8 @@ def main():
 
     # Fetch limits and show account info
     is_premium = account_info.get("is_premium", False)
-    fetch_limits(session, is_premium)
+    with console.status("[dim]Fetching account info...[/dim]", spinner="dots"):
+        fetch_limits(session, is_premium)
 
     premium_label = "[gold1]Premium[/gold1]" if is_premium else "Free"
     login_msg = f"Logged in as: {account_info.get('hash')[:8]}... [{premium_label}]"
