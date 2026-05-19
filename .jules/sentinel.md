@@ -1,0 +1,4 @@
+## 2026-05-19 - Path Traversal Vulnerability in `uc.py`
+**Vulnerability:** A path traversal vulnerability existed in the `_filename_from_url` and `_probe_url` functions in `uc.py`. When extracting filenames from a URL or `Content-Disposition` header, the file path components like `..%2F` or `\` were either retained or evaluated, resulting in filenames with directories (e.g. `foo/../../tmp/pwned.txt`). This allowed malicious remote files to overwrite arbitrary local files when being saved via `_fallback_download_and_upload`.
+**Learning:** `os.path.basename` must be executed *after* `unquote` when dealing with URL paths, and Windows-style paths (`\`) must be converted to `/` to correctly strip path traversal payloads before doing so.
+**Prevention:** Always unquote user input URL paths first and ensure any backslashes are converted to forward slashes before calling `os.path.basename` to extract a safe filename.
