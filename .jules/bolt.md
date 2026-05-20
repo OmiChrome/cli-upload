@@ -1,0 +1,4 @@
+# Bolt's Journal
+## 2024-11-20 - O(N) Relative Path Recalculation Anti-Pattern
+**Learning:** Calculating `os.path.relpath(root, folder_path)` inside the inner `for filename in files` loop during `os.walk` causes an O(N) path manipulation cost. For directories with thousands of files, this creates a measurable CPU bottleneck that dwarfs network latency setup time. Path manipulation operations, especially parsing and replacing strings on deeply nested directories, are surprisingly slow.
+**Action:** When walking a directory tree with `os.walk`, calculate `rel_dir = os.path.relpath(root, base)` and setup base formatting rules ONCE per directory in the outer loop. In the inner file loop, simply use string concatenation (e.g., `f"{rel_prefix}{filename}"`). This turns the complexity to O(D) where D is the number of directories, significantly improving file iteration speed.
