@@ -1,0 +1,4 @@
+## 2025-02-14 - Fix Path Traversal in Filename Parsing
+**Vulnerability:** The application was vulnerable to path traversal attacks during file download (when parsing `Content-Disposition` headers or extracting names from URLs). `os.path.basename` was inadequate to sanitize the path, specifically missing backslashes (`\`) on non-Windows platforms, enabling a malicious payload like `..\..\etc\passwd` to escape the intended directory.
+**Learning:** `os.path.basename` does not catch all path separators depending on the OS. Always use `.replace("\\", "/").split("/")[-1]` as an OS-agnostic defense to strip trailing path segments safely and comprehensively.
+**Prevention:** Always validate and safely extract just the final filename from raw user input, headers, or remote URLs. Apply robust regex or splitting to eliminate `.` and `/` or `\` completely before joining path destinations.
