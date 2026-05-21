@@ -1147,6 +1147,8 @@ def _probe_url(session, url):
             parts = cd.split("filename=")[-1].strip().strip('"').strip("'")
             if parts:
                 filename = os.path.basename(parts)  # sanitize: strip path traversal
+                # Handle edge cases where basename fails on some systems
+                filename = filename.replace("\\", "/").split("/")[-1]
 
         if "." not in filename:
             ext = _ext_from_content_type(content_type)
@@ -1165,6 +1167,9 @@ def _filename_from_url(url):
 
     path = urlparse(url).path
     name = unquote(os.path.basename(path))
+    # sanitize: prevent path traversal via encoded slashes
+    if name:
+        name = name.replace("\\", "/").split("/")[-1]
     return name if name else "download"
 
 
@@ -1315,7 +1320,10 @@ def _fallback_download_and_upload(session, url, filename, file_size, folder, fol
     import hashlib
 
     file_hash = hashlib.md5(url.encode()).hexdigest()[:8]
-    safe_name = f"{file_hash}_{filename}"
+
+    # Final defense: ensure filename has no path separators before creating local temp file
+    safe_filename = filename.replace("\\", "/").split("/")[-1]
+    safe_name = f"{file_hash}_{safe_filename}"
 
     # pick temp dir: cross-platform temp location
     tmp_dir = os.path.join(tempfile.gettempdir(), "uc_downloads")
