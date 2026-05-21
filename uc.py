@@ -1423,15 +1423,15 @@ def process_folder(session, folder_path, dest_folder="", resume=True):
     skipped_count = 0
     skipped_bytes = 0
     for root, _dirs, files in os.walk(folder_path):
+        rel_dir = os.path.relpath(root, folder_path)
         for fname in files:
             if fname == LOG_FILE:
                 continue
             local_path = os.path.join(root, fname)
-            rel_file = os.path.relpath(local_path, folder_path).replace("\\", "/")
+            rel_file = fname if rel_dir == "." else f"{rel_dir}/{fname}".replace("\\", "/")
             st = os.stat(local_path)
             size = st.st_size
             mtime_ns = st.st_mtime_ns
-            rel_dir = os.path.relpath(root, folder_path)
 
             if dest_folder:
                 if rel_dir == ".":
