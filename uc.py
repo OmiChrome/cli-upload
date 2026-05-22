@@ -234,9 +234,15 @@ def validate_key(session, key):
 def save_key(key):
     """Persist a validated key to ~/.uc_key with restrictive permissions."""
     key_path = Path(os.path.expanduser(KEY_FILE))
-    key_path.write_text(key)
-    with contextlib.suppress(OSError):  # Windows doesn't support Unix permissions
-        key_path.chmod(stat.S_IRUSR | stat.S_IWUSR)  # 0600 — owner-only
+    try:
+        fd = os.open(str(key_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(key)
+    except OSError:
+        # Fallback for systems where os.open might have issues
+        key_path.write_text(key)
+        with contextlib.suppress(OSError):
+            key_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
 
 
 def make_session():

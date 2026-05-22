@@ -1,0 +1,4 @@
+## 2024-05-18 - Secure File Permissions for API Keys
+**Vulnerability:** The CLI tools (`gofile.py`, `viking.py`, `uc.py`) were storing user API keys/tokens in local cache files (e.g. `~/.gofile_key`) using Python's default `open()` or `Path.write_text()`. This writes the file with default umask permissions (often 0o644 or 0o664), meaning any other user or process on the system could read the secret API keys. For `uc.py`, a `chmod()` was called after creation, creating a TOCTOU (Time-Of-Check to Time-Of-Use) window where the secret was momentarily exposed.
+**Learning:** Even cache files containing secrets must be created securely from the start. Post-creation `chmod` is insecure.
+**Prevention:** When creating files containing secrets, use `os.open()` with `os.O_CREAT` and specify secure permissions (like `0o600`) at the moment of creation. E.g. `fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600); with os.fdopen(fd, "w") as f: f.write(secret)`.

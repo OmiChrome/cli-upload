@@ -434,7 +434,6 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -448,7 +447,8 @@ if __name__ == "__main__":
                 args.user = DEFAULT_USER_HASH
         else:
             args.user = DEFAULT_USER_HASH
-            with open(key_path, "w") as f:
+            fd = os.open(key_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
                 f.write(DEFAULT_USER_HASH)
 
     start_time = time.time()
