@@ -1146,7 +1146,8 @@ def _probe_url(session, url):
         if "filename=" in cd:
             parts = cd.split("filename=")[-1].strip().strip('"').strip("'")
             if parts:
-                filename = os.path.basename(parts)  # sanitize: strip path traversal
+                # sanitize: strip path traversal (both unix and windows separators)
+                filename = parts.replace("\\", "/").split("/")[-1]
 
         if "." not in filename:
             ext = _ext_from_content_type(content_type)
@@ -1165,6 +1166,8 @@ def _filename_from_url(url):
 
     path = urlparse(url).path
     name = unquote(os.path.basename(path))
+    if name:
+        name = name.replace("\\", "/").split("/")[-1]
     return name if name else "download"
 
 
