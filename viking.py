@@ -2,6 +2,7 @@
 import argparse
 import base64
 import concurrent.futures
+import contextlib
 import hashlib
 import http.client
 import json
@@ -186,10 +187,8 @@ def upload_chunk(url, path, offset, size, p_num):
                 time.sleep(min(2 * attempt, 10))
         finally:
             if conn:
-                try:
+                with contextlib.suppress(Exception):
                     conn.close()
-                except Exception:
-                    pass
     return None
 
 
@@ -333,9 +332,7 @@ def finalize_uploaded_file(res, rem_path, user_hash):
     if not isinstance(res, dict):
         return False
     file_hash = res.get("hash")
-    if rem_path and user_hash and not move_uploaded_file(file_hash, rem_path, user_hash):
-        return False
-    return True
+    return not (rem_path and user_hash and not move_uploaded_file(file_hash, rem_path, user_hash))
 
 
 def output_res(res, size, display_name):
@@ -378,9 +375,7 @@ def should_skip(path):
     base = os.path.basename(path)
     if base == LOG_FILE:
         return True
-    if ".viking_session" in base:
-        return True
-    return False
+    return ".viking_session" in base
 
 
 def iter_upload_entries(target_path):
@@ -390,13 +385,15 @@ def iter_upload_entries(target_path):
 
     folder_name = os.path.basename(os.path.normpath(target_path))
     for root, _, files in os.walk(target_path):
+        # ⚡ Bolt Optimization: Compute directory-level relative path and target remote_path
+        # once per folder to avoid redundant path manipulation for every file.
+        rel = os.path.relpath(root, target_path)
+        # Always preserve "<root-folder>/<subfolder...>" structure on remote.
+        remote_path = folder_name if rel == "." else f"{folder_name}/{rel.replace(os.sep, '/')}"
         for filename in files:
             full_path = os.path.join(root, filename)
             if should_skip(full_path):
                 continue
-            rel = os.path.relpath(root, target_path)
-            # Always preserve "<root-folder>/<subfolder...>" structure on remote.
-            remote_path = folder_name if rel == "." else f"{folder_name}/{rel.replace(os.sep, '/')}"
             yield full_path, remote_path
 
 
@@ -410,7 +407,8 @@ def compute_total_size(target_path):
     return total
 
 
-if __name__ == "__main__":
+def main():
+    global LOG_FILE, KEY_FILE, RESUME_DIR, FILE_THREADS, CHUNK_THREADS, FORCE_LEGACY_FOR_FOLDERS
     parser = argparse.ArgumentParser()
     parser.add_argument("target", help="File or Folder")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -434,7 +432,6 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -451,7 +448,7 @@ if __name__ == "__main__":
             with open(key_path, "w") as f:
                 f.write(DEFAULT_USER_HASH)
 
-    start_time = time.time()
+    time.time()
 
     target_path = args.target
     if not os.path.exists(target_path):
@@ -554,3 +551,7 @@ if __name__ == "__main__":
         f"Done. Success: {ok_count}, Failed: {fail_count}, Skipped: {skipped_count} "
         f"({human_size(skipped_bytes)})"
     )
+
+
+if __name__ == "__main__":
+    main()

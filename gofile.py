@@ -2,6 +2,7 @@
 import argparse
 import base64
 import concurrent.futures
+import contextlib
 import hashlib
 import http.client
 import json
@@ -223,10 +224,8 @@ def _upload_to_host(host, token, filepath, folder_id, chunk_size):
 
         return data
     finally:
-        try:
+        with contextlib.suppress(Exception):
             conn.close()
-        except Exception:
-            pass
 
 
 def upload_file(filepath, folder_id, token, hosts, chunk_size, verbose=False):
@@ -263,10 +262,13 @@ def iter_upload_entries(target_path):
 
     base_dir = os.path.normpath(os.path.abspath(target_path))
     for root, _, files in os.walk(base_dir):
+        # ⚡ Bolt Optimization: Compute absolute normalized path once per folder
+        # instead of redundantly for every file inside the inner loop.
+        root_abs = os.path.normpath(os.path.abspath(root))
         for filename in files:
             full = os.path.join(root, filename)
             # Directory uploads keep exact local tree structure on remote.
-            yield full, os.path.normpath(os.path.abspath(root))
+            yield full, root_abs
 
 
 def build_remote_folder_tree(token, root_folder_id, target_dir, set_public=None):
@@ -293,10 +295,8 @@ def build_remote_folder_tree(token, root_folder_id, target_dir, set_public=None)
 def compute_total_size(target_path):
     total = 0
     for fp, _ in iter_upload_entries(target_path):
-        try:
+        with contextlib.suppress(FileNotFoundError):
             total += os.path.getsize(fp)
-        except FileNotFoundError:
-            pass
     return total
 
 
@@ -317,6 +317,7 @@ def normalize_hosts(primary_host, include_fallbacks):
 
 def main():
     global start_time
+    global LOG_FILE, KEY_FILE, RESUME_DIR
 
     parser = argparse.ArgumentParser(description="Upload file/folder to GoFile")
     parser.add_argument("target", help="File or folder to upload")
@@ -344,7 +345,6 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -401,10 +401,7 @@ def main():
 
     fail_count = 0
     for filepath, root_dir in iter_upload_entries(target):
-        if os.path.isdir(target):
-            folder_id = remote_folder_map.get(root_dir)
-        else:
-            folder_id = root_id
+        folder_id = remote_folder_map.get(root_dir) if os.path.isdir(target) else root_id
 
         if not folder_id:
             log(f"Missing folder mapping for {filepath}")

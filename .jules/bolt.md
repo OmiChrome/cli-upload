@@ -1,0 +1,3 @@
+## 2024-10-24 - Hoisting path manipulation outside `os.walk` file loop
+**Learning:** In highly concurrent or large-directory uploads, computing `os.path.relpath()` and `os.path.normpath()` for *every single file* inside `os.walk` is a noticeable performance bottleneck. Directory-level string ops should be hoisted out of the file loop.
+**Action:** When working with `os.walk`, compute folder paths at the `for root, _, files` scope instead of inner `for file in files` scope, and concatenate simple paths (`f"{root}/{file}"`) for the files if necessary rather than passing them back through slow `os.path` operations.
