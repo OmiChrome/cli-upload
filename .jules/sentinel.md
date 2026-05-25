@@ -1,0 +1,4 @@
+## 2025-05-25 - Fix Predictable Temporary File (Symlink) Vulnerability
+**Vulnerability:** Predictable temporary files were created in shared directories (like `/tmp`) for saving resume state (`gofile.py`, `uc.py`, `viking.py`). The files used a `.tmp` suffix on an MD5 hashed key name. Since `tmp.write_text()` follows symlinks, an attacker could create a symlink to an arbitrary file, allowing them to overwrite files when the program saved its state.
+**Learning:** Shared system directories require completely unpredictable, safely-created files with strict permissions (like those from `tempfile.mkstemp()`), as malicious local actors can anticipate filenames and exploit race conditions.
+**Prevention:** Always use `tempfile.mkstemp` or `tempfile.NamedTemporaryFile(delete=False)` when generating temporary files in `/tmp` before renaming them atomically, rather than relying on `pathlib`'s `write_text` over predictably named strings.
