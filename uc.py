@@ -404,9 +404,12 @@ def _load_resume_state(state_path):
 
 def _save_resume_state(state_path, state):
     try:
-        tmp = state_path.with_suffix(state_path.suffix + ".tmp")
-        tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(state_path)
+        fd, tmp_path = tempfile.mkstemp(
+            dir=state_path.parent, prefix=state_path.name, suffix=".tmp"
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False)
+        os.replace(tmp_path, state_path)
     except Exception as exc:
         log(f"Resume state write failed ({state_path}): {exc}")
 
