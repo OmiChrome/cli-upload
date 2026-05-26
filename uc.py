@@ -234,9 +234,19 @@ def validate_key(session, key):
 def save_key(key):
     """Persist a validated key to ~/.uc_key with restrictive permissions."""
     key_path = Path(os.path.expanduser(KEY_FILE))
-    key_path.write_text(key)
-    with contextlib.suppress(OSError):  # Windows doesn't support Unix permissions
-        key_path.chmod(stat.S_IRUSR | stat.S_IWUSR)  # 0600 — owner-only
+    try:
+        # Create or truncate file atomically with restricted permissions (0600)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+        mode = stat.S_IRUSR | stat.S_IWUSR
+        fd = os.open(key_path, flags, mode)
+        with os.fdopen(fd, "w") as f:
+            f.write(key)
+
+        # Ensure mode is 0600 even if the file already existed
+        with contextlib.suppress(OSError):
+            key_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    except OSError as e:
+        log(f"Failed to save key: {e}")
 
 
 def make_session():
