@@ -47,6 +47,7 @@ from rich.progress import (
     TextColumn,
     TimeElapsedColumn,
 )
+from rich.prompt import Prompt
 from rich.table import Column
 from rich.text import Text
 
@@ -202,7 +203,7 @@ def load_key(override_key=None):
 
 def prompt_key():
     """Ask the user for their API key and validate it."""
-    key = input("UC Files API Key (32-char hash): ").strip()
+    key = Prompt.ask("UC Files API Key (32-char hash)", password=True, console=console).strip()
     if not key:
         console.print("[red]No key provided. Exiting.[/red]")
         sys.exit(1)
