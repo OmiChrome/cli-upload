@@ -1,0 +1,3 @@
+## 2024-05-27 - Hoist redundant `os.path` logic in `os.walk` file iteration
+**Learning:** `os.path.relpath` and string formatting functions inside `os.walk` loops are very slow in Python. A common anti-pattern in the codebase is re-computing the relative path of the directory (`rel_dir = os.path.relpath(root, ...)`) and the remote directory name for *every single file* in the directory rather than once per directory loop.
+**Action:** Always hoist directory-level string formatting and relative path derivations out of the inner file loop in `os.walk`. For massive directories, it significantly reduces Python overhead per file.
