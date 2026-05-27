@@ -382,7 +382,8 @@ def _resume_state_path(folder_path, target_folder_name):
     global RESUME_DIR
     raw = f"{os.path.abspath(folder_path)}|{target_folder_name}"
     key = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
-    base_dir = RESUME_DIR if RESUME_DIR else tempfile.gettempdir()
+    base_dir = RESUME_DIR if RESUME_DIR else os.path.expanduser("~/.cache/uc_resume")
+    os.makedirs(base_dir, exist_ok=True)
     return Path(base_dir) / f".uc_resume_{key}.json"
 
 
