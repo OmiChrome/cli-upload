@@ -16,13 +16,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 # --- CONFIG ---
-DEFAULT_USER_HASH = "PASTE_USER_HASH_HERE"
+DEFAULT_USER_HASH = ""
 LOG_FILE = ".viking_logs"  # default is .viking_logs
 KEY_FILE = "~/.viking_key"  # default is ~/.viking_key
 RESUME_DIR = None  # default to /tmp, dir to store uploaded file name/count
-DEFAULT_PUBLIC_UPLOAD_URL = (
-    "https://vikingfile.com/public-upload/F3lH1nC3TR9S9syBWbgSxmUmA1G2ord_Czvw4_pBSas"
-)
+DEFAULT_PUBLIC_UPLOAD_URL = ""
 API_BASE = "https://vikingfile.com/api"
 FILE_THREADS = 4  # Files at once
 CHUNK_THREADS = 4  # Chunks per large file
@@ -434,7 +432,6 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -465,8 +462,8 @@ if __name__ == "__main__":
     FORCE_LEGACY_FOR_FOLDERS = not args.chunked_folders
 
     public_share_token = extract_public_share_token(args.public_upload_url)
-    if not public_share_token:
-        sys.exit("Invalid --public-upload-url. Expected /public-upload/<token> or a raw token.")
+    if not public_share_token and not args.user:
+        sys.exit("Error: Must provide either a valid --public-upload-url or a --user hash.")
 
     folder_name = (
         None if os.path.isfile(target_path) else os.path.basename(os.path.normpath(target_path))
