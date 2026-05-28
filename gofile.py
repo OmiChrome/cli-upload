@@ -337,6 +337,7 @@ def main():
         help="Set created folders public/private, or inherit from parent",
     )
     parser.add_argument("-v", "--verbose", action="store_true")
+    global LOG_FILE, KEY_FILE, RESUME_DIR
     parser.add_argument("--key-file", default=KEY_FILE, help="Path to API key file")
     parser.add_argument("--log-file", default=LOG_FILE, help="Path to log file")
     parser.add_argument(
@@ -344,7 +345,6 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
