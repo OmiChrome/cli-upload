@@ -411,6 +411,7 @@ def compute_total_size(target_path):
 
 
 if __name__ == "__main__":
+
     parser = argparse.ArgumentParser()
     parser.add_argument("target", help="File or Folder")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -434,7 +435,7 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
+
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -506,6 +507,7 @@ if __name__ == "__main__":
 
     with ThreadPoolExecutor(max_workers=FILE_THREADS) as exe:
         inflight = {}
+        last_save_time = time.time()
         for file_path, remote_path, rel_file, size, mtime_ns in to_upload:
             if len(inflight) >= FILE_THREADS * 3:
                 done, _ = concurrent.futures.wait(
@@ -520,7 +522,9 @@ if __name__ == "__main__":
                             "mtime_ns": info["mtime_ns"],
                             "uploaded_at": int(time.time()),
                         }
-                        _save_resume_state(state_path, resume_state)
+                        if time.time() - last_save_time > 2.0:
+                            _save_resume_state(state_path, resume_state)
+                            last_save_time = time.time()
                     else:
                         fail_count += 1
 
@@ -543,9 +547,14 @@ if __name__ == "__main__":
                     "mtime_ns": info["mtime_ns"],
                     "uploaded_at": int(time.time()),
                 }
-                _save_resume_state(state_path, resume_state)
+                if time.time() - last_save_time > 2.0:
+                    _save_resume_state(state_path, resume_state)
+                    last_save_time = time.time()
             else:
                 fail_count += 1
+
+        # Final save after all tasks complete
+        _save_resume_state(state_path, resume_state)
 
     sys.stdout.write("\r" + " " * 140 + "\r")
     if folder_name:

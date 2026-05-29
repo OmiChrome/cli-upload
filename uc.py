@@ -778,6 +778,7 @@ class _MultipartStream:
         self._file_size = file_size
         self._filename = filename
         self._bytes_read = 0
+        self._unreported_progress = 0
 
     def read(self, n=-1):
         """Read n bytes across parts, updating progress for file content bytes."""
@@ -804,9 +805,18 @@ class _MultipartStream:
                 file_end = self._header_len + self._file_size
                 prog = max(0, min(self._bytes_read, file_end) - max(before, file_start))
                 if prog > 0:
-                    add_progress(self._filename, prog)
+                    self._unreported_progress += prog
+                    if self._unreported_progress >= 512 * 1024:
+                        add_progress(self._filename, self._unreported_progress)
+                        self._unreported_progress = 0
             else:
                 self._idx += 1
+
+        # if end of stream, flush remaining progress
+        if self._idx >= len(self._parts) and self._unreported_progress > 0:
+            add_progress(self._filename, self._unreported_progress)
+            self._unreported_progress = 0
+
         return result
 
     def __len__(self):

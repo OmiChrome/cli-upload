@@ -317,6 +317,7 @@ def normalize_hosts(primary_host, include_fallbacks):
 
 def main():
     global start_time
+    global LOG_FILE, KEY_FILE, RESUME_DIR
 
     parser = argparse.ArgumentParser(description="Upload file/folder to GoFile")
     parser.add_argument("target", help="File or folder to upload")
@@ -344,7 +345,7 @@ def main():
     )
     args = parser.parse_args()
 
-    global LOG_FILE, KEY_FILE, RESUME_DIR
+
     LOG_FILE = args.log_file
     KEY_FILE = args.key_file
     RESUME_DIR = args.resume_dir or tempfile.gettempdir()
@@ -439,6 +440,7 @@ def main():
 
     with ThreadPoolExecutor(max_workers=args.file_threads) as exe:
         inflight = {}
+        last_save_time = time.time()
 
         for filepath, folder_id, rel_file, size, mtime_ns in to_upload:
             if len(inflight) >= args.file_threads * 3:
@@ -454,7 +456,9 @@ def main():
                             "mtime_ns": info["mtime_ns"],
                             "uploaded_at": int(time.time()),
                         }
-                        _save_resume_state(state_path, resume_state)
+                        if time.time() - last_save_time > 2.0:
+                            _save_resume_state(state_path, resume_state)
+                            last_save_time = time.time()
                     else:
                         fail_count += 1
 
@@ -478,9 +482,14 @@ def main():
                     "mtime_ns": info["mtime_ns"],
                     "uploaded_at": int(time.time()),
                 }
-                _save_resume_state(state_path, resume_state)
+                if time.time() - last_save_time > 2.0:
+                    _save_resume_state(state_path, resume_state)
+                    last_save_time = time.time()
             else:
                 fail_count += 1
+
+        # Final save after all tasks complete
+        _save_resume_state(state_path, resume_state)
 
     sys.stdout.write("\r" + " " * 140 + "\r")
     print(
