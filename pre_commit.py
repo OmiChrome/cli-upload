@@ -16,6 +16,7 @@ POST_COMMIT_HOOK = HOOKS_DIR / "post-commit"
 PRE_COMMIT_SCRIPT = r"""import os
 import re
 import json
+import subprocess
 from pathlib import Path
 
 PROTECTED = {
@@ -27,7 +28,7 @@ STASH_PATH = Path(".git/hooks/secret_stash.json")
 
 def main():
     stash = {}
-    staged_files = os.popen("git diff --cached --name-only").read().splitlines()
+    staged_files = subprocess.run(["git", "diff", "--cached", "--name-only"], capture_output=True, text=True, check=True).stdout.splitlines()
     
     modified_any = False
     for filename in staged_files:
@@ -50,7 +51,7 @@ def main():
                 path.write_text(new_content, encoding="utf-8")
                 
                 # Re-stage the cleaned file
-                os.system(f'git add "{filename}"')
+                subprocess.run(["git", "add", filename], check=True)
                 modified_any = True
                 print(f"[Hook] Stripped {var_name} from {filename} for commit (placeholder used).")
 
