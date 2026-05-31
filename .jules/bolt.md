@@ -1,0 +1,3 @@
+## 2024-11-20 - Loop Invariant Code Motion in Path Traversal
+**Learning:** `os.path.relpath` is computationally expensive when called repeatedly inside an inner loop over thousands of files. When walking a directory tree with `os.walk`, the relative path from the base directory to the current `root` is constant for all files in that directory.
+**Action:** Extract `os.path.relpath` computations related to the directory structure outside the inner file loop. Construct relative file paths using string concatenation (joining the normalized directory relative path and the filename) instead of calling `os.path.relpath` per file.
